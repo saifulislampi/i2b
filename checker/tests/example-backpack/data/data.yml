@@ -1,0 +1,5 @@
+schema_version: 1.0
+default_profile: one_month
+profiles:
+  one_month: {data: []}
+  one_year: {data: []}
