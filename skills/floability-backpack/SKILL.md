@@ -25,21 +25,30 @@ floability backpack validate .          # layout check
 floability backpack validate . --strict # also parses the entrypoint and checks data sources live
 ```
 Run it after creating or changing backpack files. It needs `compute/compute.yml` and a top-level workflow file.
+- `--strict` cannot check S3 or Pelican **directory** items yet; it reports them missing. For those, use plain `validate`, then run the smallest profile.
 
 ## data/data.yml
 One profile per test size, smallest first. The workflow reads files at `target_location`, relative to its working directory.
 
 ```yaml
 schema_version: 1.0
-default_profile: one_month
+default_profile: small
 profiles:
-  one_month:
+  small:
     data:
-      - name: oisst_201512
-        source: s3://noaa-cdr-sea-surface-temp-optimum-interpolation-pds/data/v2.1/avhrr/201512/
+      - name: part_001
+        source: s3://BUCKET/PREFIX/part_001/
         source_type: s3
         source_object_type: directory
-        target_location: data/oisst/201512
+        target_location: data/input/part_001
+  full:
+    data:
+      - name: part_001
+        source: s3://BUCKET/PREFIX/part_001/
+        source_type: s3
+        source_object_type: directory
+        target_location: data/input/part_001
+      # ... more items
 ```
 
 ### Source types
@@ -56,7 +65,7 @@ profiles:
 - Look for an S3 or Pelican mirror first. Use one **directory** item per folder.
 - Check a public S3 mirror: `curl "https://BUCKET.s3.amazonaws.com/?prefix=PATH/&max-keys=3"`
 - Plain HTTP cannot list folders. Without a mirror, use one HTTP item per file and generate `data.yml` with a script (`data/make_data_yml.py`). Never write long lists by hand.
-- Directory items are staged as **symlinked folders**. Glob one level down, e.g. `data/oisst/*/*.nc`. Avoid recursive `rglob`.
+- Directory items are staged as **symlinked folders**. Glob one level down, e.g. `data/input/*/*`. Avoid recursive `rglob`.
 
 ### Fallback mirrors
 List `sources:` instead of `source:`. They are tried in order.
@@ -97,6 +106,8 @@ vine_factory_config:
   memory: 2048
   disk: 4000
 ```
+For local runs, size workers to fit the machine: `max-workers × cores` must not exceed `nproc`,
+and `max-workers × memory` (MB) must stay under free memory (`free -m`).
 
 ## Run or execute
 | Command | Entrypoint | Behavior |
@@ -112,6 +123,9 @@ floability execute --backpack . --data-profile <profile> --batch-type local --en
 - Each run creates an instance. Find it with `floability instance latest`.
 - Outputs stay in `<instance>/workflow/`. They are not copied back to the backpack.
 - Logs: `<instance>/logs/workflow.log`.
+- To copy outputs into the backpack, add one `--sync-path` per output declared in the contract, e.g.
+  `--sync-path result.csv --sync-path plot.png`. Paths are relative to `workflow/`.
+  `i2b-check` does not need this: it reads outputs from the instance.
 
 ## Debug
 | Symptom | Cause | Fix |

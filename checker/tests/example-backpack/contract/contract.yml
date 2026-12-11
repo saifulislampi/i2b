@@ -1,35 +1,27 @@
+# Synthetic example contract (no real dataset).
 schema_version: 0.1
 common:
   outputs:
-    monthly: {path: nino34.csv,       format: csv}
-    daily:   {path: nino34_daily.csv, format: csv}
-    plot:    {path: nino34.png,       format: file}
+    table:  {path: table.csv,  format: csv}
+    detail: {path: detail.csv, format: csv}
+    plot:   {path: plot.png,   format: file}
   vars:
-    n_days:   inputs("data/oisst/*/*.nc").count
-    n_months: inputs("data/oisst/*").count
+    n_items:  inputs("data/input/*/*.csv").count
+    n_groups: inputs("data/input/*").count
 cases:
   - name: every run
     input: default
     assert:
-      - monthly.columns has [month, sst_c]
-      - monthly.rows == n_months
-      - monthly.month.unique == n_months
-      - monthly.sst_c.nan_count == 0
-      - monthly.sst_c in [23, 31]
-      - daily.columns has [sst_c]
-      - daily.rows == n_days
-      - daily.sst_c.nan_count == 0
+      - table.columns has [group, value]
+      - table.rows == n_groups
+      - table.group.unique == n_groups
+      - table.value.nan_count == 0
+      - table.value in [0, 10]
+      - detail.rows == n_items
       - plot.size >= 10KB
-      - daily.rows * 1 <= n_days + 0
-  - name: December 2015 matches reference
+  - name: small input matches reference
     input:
-      data_profile: one_month
+      data_profile: small
     assert:
-      - monthly.rows == 1
-      - monthly.sst_c ~= expected/one_month.csv:sst_c within 0.05
-      - monthly.sst_c.mean ~= 29.0 within 0.2
-  - name: 2015 matches reference
-    input:
-      data_profile: one_year
-    assert:
-      - monthly.rows == 12
+      - table.value ~= expected/small.csv:value within 0.05
+      - table.value.mean ~= 5.0 within 0.5

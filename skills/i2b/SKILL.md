@@ -22,6 +22,7 @@ run_where:    {value: "", status: empty}
 compare_with: {value: "", status: empty}   # how the user will judge the result
 ```
 Then ask about `empty` slots only. At most 5 questions per round. Offer choices when you can.
+Always ask about `method` details, even if the request seems clear: weighting, aggregation, and how missing values are handled.
 If the user says "your choice", fill it and mark `assumed`.
 Done when no slot is `empty`.
 
@@ -33,11 +34,10 @@ file_pattern: <how files are named and grouped>
 sample_file: <name>
 size_mb: <number>
 variables:
-  - {name: sst, dims: [time, zlev, lat, lon], units: degC}
+  - {name: <var>, dims: [<dim>, ...], units: <units>}
 coords:
-  lat: {min: -89.875, max: 89.875}
-  lon: {min: 0.125, max: 359.875}
-notes: <anything surprising, e.g. longitude is 0 to 360>
+  <coord>: {min: <number>, max: <number>}
+notes: <anything surprising: unusual coordinate ranges, fill values, units>
 ```
 Use code to read these facts. Do not guess them.
 Done when every variable the intent needs is found in the sample.
@@ -74,10 +74,12 @@ Load the `contract` skill. Derive 5 to 15 assertions from the spec:
 - smallest test size: a reference value if the user gave one
 
 ## Step 5. Approve
-Show the user, in plain sentences:
-- the spec steps, one sentence each
-- the contract assertions, one sentence each
-Ask for approval. Apply edits. Then freeze `plan/spec.yml` and `contract/`.
+Show the real files, one part at a time. Wait for approval after each part:
+1. `plan/spec.yml`: data and profiles
+2. `plan/spec.yml`: steps
+3. `contract/contract.yml`: outputs and vars
+4. `contract/contract.yml`: each case. After each assertion line, add one plain sentence.
+Apply edits after each part. Freeze `plan/spec.yml` and `contract/` only when every part is approved.
 
 ## Step 6. Build
 Load `floability-backpack` and `taskvine-basics`. Build the backpack from the spec:
@@ -93,7 +95,9 @@ floability execute --backpack . --data-profile <smallest> --batch-type local --e
 i2b-check --backpack . --instance latest
 ```
 On failure, find which step caused it and fix that step's code. Repeat.
-Then run the next profile. Stop after the user's try limit and report.
+Stop after the user's try limit and report.
+Run only the smallest profile. When it passes, stop. Give the user the commands for the larger
+profiles and the matching `i2b-check` line. Do not run them yourself.
 
 ## Step 8. Package
 Make sure the backpack has `plan/`, `contract/`, and the latest check results.

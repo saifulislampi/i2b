@@ -39,7 +39,7 @@ cases:
       log: {path: summary.txt, format: file}
     assert:
       - table.value ~= expected/one_month.csv:value within 0.05
-      - table.value.mean ~= 29.0 within 0.2
+      - table.value.mean ~= 1.0 within 0.2
 unsupported: []                  # checks you could not express (see Rules)
 ```
 - Output paths are relative to the run's `workflow/` directory.
@@ -85,6 +85,7 @@ A missing output fails every assertion that uses it.
 i2b-check --backpack . --instance latest
 ```
 Prints PASS or FAIL per case and writes `results.json` to the run's `metadata/`.
+A copy goes to `results/<profile>.json` in the backpack.
 On FAIL, read which assertion failed and fix the workflow.
 
 ## Rules

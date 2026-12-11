@@ -83,20 +83,17 @@ Use for spec steps `kind: map` followed by `kind: reduce`.
 ```python
 from pathlib import Path
 
-def box_mean(path):
+def process_item(path):
     # imports inside the function: it runs on a worker
-    import xarray as xr, numpy as np
-    ds = xr.open_dataset(path)
-    box = ds["sst"].sel(lat=slice(-5, 5), lon=slice(190, 240))
-    w = np.cos(np.deg2rad(box["lat"]))
-    value = float(box.weighted(w).mean(skipna=True))
-    return {"date": str(ds["time"].values[0])[:10], "sst_c": value}
+    import pandas as pd
+    df = pd.read_csv(path)
+    return {"item": Path(path).stem, "value": float(df["x"].mean())}
 
-files = sorted(Path("data/oisst").glob("*/*.nc"))
+files = sorted(Path("data/input").glob("*/*"))
 declared = {p: m.declare_file(str(p), cache="workflow") for p in files}
 
 for p in files:
-    t = vine.PythonTask(box_mean, str(p))
+    t = vine.PythonTask(process_item, str(p))
     t.add_input(declared[p], str(p))
     t.set_cores(1)
     t.set_memory(1000)
@@ -110,20 +107,21 @@ for t in m.as_completed(pbar=True):
 
 # reduce on the manager (small data)
 import pandas as pd
-daily = pd.DataFrame(rows).sort_values("date")
+table = pd.DataFrame(rows).sort_values("item")
 ```
 
 ## Pattern 3: library tasks (serverless)
 Use when there are many short calls, or the function has slow imports or setup.
 The library is installed once per worker. Calls reuse it.
 ```python
-lib = m.create_library_from_functions("oisst_lib", box_mean)
+# add_env=False: Floability already ships the environment to workers
+lib = m.create_library_from_functions("my_lib", process_item, add_env=False)
 lib.set_cores(1)
 lib.set_function_slots(1)          # concurrent calls per library instance
 m.install_library(lib)
 
 for p in files:
-    t = vine.FunctionCall("oisst_lib", "box_mean", str(p))
+    t = vine.FunctionCall("my_lib", "process_item", str(p))
     t.add_input(declared[p], str(p))
     t.set_cores(1)
     m.submit(t)
@@ -134,8 +132,8 @@ for p in files:
 | Step does | Use |
 |---|---|
 | runs an existing tool or script | Unix task |
-| tens to hundreds of Python calls | PythonTask |
-| thousands of short Python calls, or heavy imports | library + FunctionCall |
+| Python work on each item | **PythonTask (default)** |
+| over 1,000 short calls, or imports that take more than a few seconds | library + FunctionCall |
 
 ## Rules
 - Top-level functions only (no lambdas or nested functions). Put imports inside the function.

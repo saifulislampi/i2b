@@ -11,8 +11,8 @@ Closed vocabulary (schema 0.1):
   term      := atom (("*" | "/") atom)*
   atom      := NUMBER [SIZE] | STRING | REF | NAME | call | "(" expr ")" | "-" atom
   call      := NAME "(" STRING ")" ["." NAME]*      e.g. inputs("data/*/*.nc").count
-  NAME      := dotted identifier, e.g. monthly.sst_c.max
-  REF       := path.csv:column, e.g. expected/one_month.csv:sst_c
+  NAME      := dotted identifier, e.g. table.value.max
+  REF       := path.csv:column, e.g. expected/small.csv:value
 
 Parsing produces a small tree of tuples. Evaluation lives in evaluate.py.
 """
